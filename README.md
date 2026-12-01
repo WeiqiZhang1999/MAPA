@@ -1,53 +1,61 @@
-<h1 align="center">MAPA</h1>
-<h3 align="center">Mode-Aware Prototype Allocation for Latent Dataset Distillation<br>in 3D Medical Classification</h3>
+<h1 align="center">MAPA: Mode-Aware Prototype Allocation</h1>
+<p align="center"><b>for Latent Dataset Distillation in 3D Medical Classification</b></p>
 
 <p align="center">
-  <b>WACV 2027</b><br>
   Weiqi Zhang &nbsp;&nbsp; Hiroyuki Kubo<br>
-  Chiba University
+  Chiba University &nbsp;·&nbsp; <b>WACV 2027</b>
 </p>
 
 <p align="center">
-  <a href="https://arxiv.org/abs/2611.09956">Paper</a> &nbsp;|&nbsp;
-  <a href="https://arxiv.org/pdf/2611.09956">PDF</a> &nbsp;|&nbsp;
-  <a href="#quick-demo">Quick demo</a> &nbsp;|&nbsp;
-  <a href="docs/demo.md">Demo guide</a>
+  <a href="https://arxiv.org/abs/2611.09956">Paper</a> &nbsp;·&nbsp;
+  <a href="https://arxiv.org/pdf/2611.09956">PDF</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="docs/demo.md">Demo guide</a> &nbsp;·&nbsp;
+  <a href="#citation">BibTeX</a>
 </p>
 
-<p align="center"><img src="assets/teaser.svg" width="900" alt="Class-level matching can concentrate prototypes; MAPA allocates them across intra-class modes."></p>
+<p align="center"><img src="assets/readme-3d-overview.png" width="1000" alt="MAPA schematic: full 3D scans are encoded into compact latents, prototypes are allocated across anchors from real scans, and prototypes are decoded into 3D volumes for classifier training."></p>
 
-MAPA allocates a compact set of latent prototypes across intra-class modes for 3D medical classification. Fixed anchors estimate these modes from real training latents, while class-level matching is preserved.
+MAPA builds small synthetic training sets for 3D medical classification. It uses anchors estimated from real scans to help the distilled set cover uncommon patterns within each class. The overview is a schematic and uses the CT cube from the paper illustration.
 
-## Method
+## Quick start
 
-<p align="center"><img src="assets/pipeline.svg" width="1000" alt="MAPA pipeline with a frozen autoencoder, fixed anchors, soft allocation and anti-collapse regularization."></p>
+Requires Python 3.10 or newer. This repository includes a CPU demo and selected training and evaluation routines.
 
-Volumes are encoded into a frozen latent space. MAPA optimizes prototypes through class-level matching and soft allocation, then decodes them for downstream training.
-
-## Prototype allocation
-
-<p align="center"><img src="assets/allocation.png" width="900" alt="Per-anchor prototype allocation, concentration diagnostic and effective modes on MosMedData at IPC10."></p>
-
-*MosMedData, IPC 10. MAPA spreads the prototype budget more evenly across the fixed anchors. PCI is a concentration diagnostic.*
-
-## Quick demo
-
-```bash
+~~~bash
 git clone https://github.com/WeiqiZhang1999/MAPA.git
 cd MAPA
 python -m pip install -r requirements.txt
 python demo/examples/run_organmnist3d.py --simulate --device cpu
-```
+~~~
 
-The CPU demo uses simulated volumes with the OrganMNIST3D data schema. It checks the pipeline and does not reproduce the paper's benchmark results. See the [demo guide](docs/demo.md) for optional 3D baselines and output files.
+The demo uses simulated binary volumes in the OrganMNIST3D data format. It exercises the pipeline and writes decoded prototypes, allocation diagnostics, and storage accounting. The [demo guide](docs/demo.md) explains the output files, optional baselines, and reproduction scope.
 
-## Paper
+## Method
 
-[**MAPA: Mode-Aware Prototype Allocation for Latent Dataset Distillation in 3D Medical Classification**](https://arxiv.org/abs/2611.09956)<br>
-Weiqi Zhang and Hiroyuki Kubo<br>
-Accepted at **WACV 2027**.
+1. **Encode scans.** Use a frozen autoencoder to compress 3D training volumes into latent tensors.
+2. **Allocate prototypes.** Fit fixed anchors to real latents within each class. Retain class-level matching while using soft assignments and an anti-collapse term to spread prototypes across anchors.
+3. **Train a classifier.** Decode the optimized prototypes to obtain the synthetic 3D training set.
 
-[arXiv](https://arxiv.org/abs/2611.09956) · [PDF](https://arxiv.org/pdf/2611.09956)
+<details>
+<summary>Full method diagram and allocation results</summary>
+
+<p align="center"><img src="assets/pipeline.svg" width="1000" alt="MAPA pipeline with a frozen autoencoder, fixed real-latent anchors, soft allocation, and anti-collapse regularization."></p>
+
+<p align="center"><img src="assets/allocation.png" width="900" alt="Per-anchor prototype allocation, prototype concentration, and effective modes on MosMedData at IPC 10."></p>
+
+*On MosMedData at IPC 10, MAPA allocates a greater share of the same prototype budget to under-covered anchors.*
+
+</details>
+
+## Paper results
+
+| Balanced accuracy | MAPA | Latent baseline |
+| :-- | --: | --: |
+| Mean across 5 datasets and 11 settings | **74.06%** | 69.91% (strongest latent baseline) |
+| MosMedData at IPC 10 | **73.42%** | 69.64% (Latent-DM) |
+
+See the [paper](https://arxiv.org/abs/2611.09956) for the complete comparisons, storage budgets, and variation across runs.
 
 ## Citation
 
